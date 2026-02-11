@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardioC</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%), url('img.jpg') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+            }
+            50% {
+                text-shadow: 3px 3px 20px rgba(255, 255, 255, 0.6), 3px 3px 6px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        .connection-status {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .connection-status.connected {
+            background: #10b981;
+        }
+
+        .connection-status.disconnected {
+            background: #ef4444;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        .card:active {
+            transform: translateY(-8px) scale(1.03);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-right: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover .card-icon {
+            transform: rotate(360deg) scale(1.2);
+        }
+
+        .icon-heart {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+            color: white;
+        }
+
+        .icon-steps {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+        }
+
+        .icon-calories {
+            background: linear-gradient(135deg, #fa709a, #fee140);
+            color: white;
+        }
+
+        .icon-activity {
+            background: linear-gradient(135deg, #30cfd0, #330867);
+            color: white;
+        }
+
+        .card-title {
+            font-size: 1.1em;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .card-value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #333;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover .card-value {
+            color: #667eea;
+            transform: scale(1.1);
+        }
+
+        .card-unit {
+            font-size: 0.5em;
+            color: #999;
+            font-weight: normal;
+        }
+
+        .card-subtitle {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .chart-container {
+            grid-column: 1 / -1;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.05) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .chart-container:hover::before {
+            opacity: 1;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .controls h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .input-group input:hover {
+            border-color: #b8c5f2;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .activity-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .activity-indicator.active {
+            background: #10b981;
+            animation: pulse-active 1.5s infinite;
+        }
+
+        .activity-indicator.inactive {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes pulse-active {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+                box-shadow: 0 0 10px #10b981;
+            }
+            50% {
+                opacity: 0.8;
+                transform: scale(1.3);
+                box-shadow: 0 0 20px #10b981;
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        .motivation-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            padding: 0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            min-height: 300px;
+        }
+
+        .motivation-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 20px 50px rgba(245, 87, 108, 0.4);
+        }
+
+        .motivation-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .motivation-content {
+            padding: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .motivation-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .motivation-quote {
+            font-size: 1em;
+            font-style: italic;
+            opacity: 0.95;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .floating-animation {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+            
+            .card-value {
+                font-size: 2.5em;
+            }
+        }
+
+        /* Particules flottantes */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float-particle 15s infinite ease-in-out;
+        }
+
+        @keyframes float-particle {
+            0%, 100% {
+                transform: translateY(0) translateX(0) scale(1);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(50px) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Particules flottantes en arrière-plan -->
+    <div class="particles" id="particles"></div>
+    
+    <div class="container">
+        <header>
+            <h1> CardioC</h1>
+            <p>Compteur de Calories & Suivi d'Activité</p>
+            <div class="connection-status disconnected" id="connectionStatus">
+                ⚫ Déconnecté
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-heart">❤️</div>
+                    <div class="card-title">Rythme Cardiaque</div>
+                </div>
+                <div class="card-value" id="heartRate">
+                    0 <span class="card-unit">BPM</span>
+                </div>
+                <div class="card-subtitle">
+                    Statut: <span id="heartStatus">Normal</span>
+                    <span class="activity-indicator inactive" id="heartIndicator"></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-steps">🚶</div>
+                    <div class="card-title">Nombre de Pas</div>
+                </div>
+                <div class="card-value" id="steps">
+                    0 <span class="card-unit">pas</span>
+                </div>
+                <div class="card-subtitle">
+                    Objectif: 10,000 pas
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="stepsProgress"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-calories">🔥</div>
+                    <div class="card-title">Calories Brûlées</div>
+                </div>
+                <div class="card-value" id="calories">
+                    0 <span class="card-unit">kcal</span>
+                </div>
+                <div class="card-subtitle">
+                    Objectif: 2000 kcal
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="caloriesProgress"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-activity">📊</div>
+                    <div class="card-title">Activité Détectée</div>
+                </div>
+                <div class="card-value" style="font-size: 2em;" id="activity">
+                    Repos
+                </div>
+                <div class="card-subtitle">
+                    Accélération: <span id="acceleration">0 m/s²</span>
+                    <span class="activity-indicator inactive" id="activityIndicator"></span>
+                </div>
+            </div>
+
+            <div class="motivation-card floating-animation">
+                <img src="img1.jpg" alt="Motivation" class="motivation-image" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22%3E%3Crect fill=%22%23f093fb%22 width=%22400%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22Arial%22 font-size=%2224%22 fill=%22white%22%3E💪 Motivation%3C/text%3E%3C/svg%3E'">
+                <div class="motivation-content">
+                    <div class="motivation-title">✨ Restez Motivé ! ✨</div>
+                    <div class="motivation-quote" id="motivationQuote">"Le succès n'est pas final, l'échec n'est pas fatal : c'est le courage de continuer qui compte."</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">📈 Historique du Rythme Cardiaque</div>
+            <canvas id="heartRateChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-title">📉 Activité (Accélération)</div>
+            <canvas id="activityChart"></canvas>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // ==========================================
+        // 🔐 CONFIGURATION ESP32 (MASQUÉE)
+        // ==========================================
+        // MODIFIEZ UNIQUEMENT CETTE LIGNE AVEC L'ADRESSE IP DE VOTRE ESP32
+        const ESP32_ADDRESS = "192.168.1.100";  // ← Changez cette adresse IP ici
+        // ==========================================
+        
+        // Variables globales
+        let ws = null;
+        let heartRateData = [];
+        let activityData = [];
+        let timeLabels = [];
+        let maxDataPoints = 20;
+        let updateInterval = null;
+
+        // Configuration des graphiques
+        const heartRateChart = new Chart(document.getElementById('heartRateChart'), {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'BPM',
+                    data: heartRateData,
+                    borderColor: '#ff6b6b',
+                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 200
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        const activityChart = new Chart(document.getElementById('activityChart'), {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'Accélération (m/s²)',
+                    data: activityData,
+                    borderColor: '#4facfe',
+                    backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Fonction pour se connecter à l'ESP32 (automatique au chargement)
+        function connectToESP32() {
+            const address = ESP32_ADDRESS;  // Utilise l'adresse configurée en haut du script
+            
+            // Option 1: WebSocket (recommandé)
+            try {
+                ws = new WebSocket(`ws://${address}/ws`);
+                
+                ws.onopen = function() {
+                    updateConnectionStatus(true);
+                    console.log('Connecté à l\'ESP32 via WebSocket');
+                    startDataPolling();
+                };
+                
+                ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    updateUI(data);
+                };
+                
+                ws.onerror = function(error) {
+                    console.error('Erreur WebSocket:', error);
+                    // Fallback sur HTTP polling
+                    connectViaHTTP();
+                };
+                
+                ws.onclose = function() {
+                    updateConnectionStatus(false);
+                    console.log('Déconnecté de l\'ESP32');
+                };
+            } catch (error) {
+                console.error('Erreur de connexion:', error);
+                connectViaHTTP();
+            }
+        }
+
+        // Option 2: HTTP polling (alternative)
+        function connectViaHTTP() {
+            const address = ESP32_ADDRESS;  // Utilise l'adresse configurée
+            updateConnectionStatus(true);
+            
+            updateInterval = setInterval(() => {
+                fetch(`http://${address}/data`)
+                    .then(response => response.json())
+                    .then(data => {
+                        updateUI(data);
+                    })
+                    .catch(error => {
+                        console.error('Erreur de récupération des données:', error);
+                        updateConnectionStatus(false);
+                    });
+            }, 1000); // Mise à jour chaque seconde
+        }
+
+        function disconnectFromESP32() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+            updateConnectionStatus(false);
+        }
+
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            if (connected) {
+                status.className = 'connection-status connected';
+                status.innerHTML = '🟢 Connecté';
+            } else {
+                status.className = 'connection-status disconnected';
+                status.innerHTML = '⚫ Déconnecté';
+            }
+        }
+
+        function startDataPolling() {
+            // Simuler des données pour le développement
+            // À remplacer par les vraies données de l'ESP32
+            setInterval(simulateData, 1000);
+        }
+
+        // Fonction pour simuler des données (à remplacer par les vraies données)
+        function simulateData() {
+            const data = {
+                heartRate: Math.floor(Math.random() * 40) + 60, // 60-100 BPM
+                steps: Math.floor(Math.random() * 10000),
+                calories: Math.floor(Math.random() * 2000),
+                acceleration: (Math.random() * 10).toFixed(2),
+                activity: ['Repos', 'Marche', 'Course', 'Escaliers'][Math.floor(Math.random() * 4)]
+            };
+            updateUI(data);
+        }
+
+        function updateUI(data) {
+            // Mise à jour des valeurs
+            document.getElementById('heartRate').innerHTML = `${data.heartRate} <span class="card-unit">BPM</span>`;
+            document.getElementById('steps').innerHTML = `${data.steps} <span class="card-unit">pas</span>`;
+            document.getElementById('calories').innerHTML = `${data.calories} <span class="card-unit">kcal</span>`;
+            document.getElementById('activity').textContent = data.activity;
+            document.getElementById('acceleration').textContent = `${data.acceleration} m/s²`;
+
+            // Mise à jour du statut cardiaque
+            const heartStatus = document.getElementById('heartStatus');
+            const heartIndicator = document.getElementById('heartIndicator');
+            if (data.heartRate < 60) {
+                heartStatus.textContent = 'Bradycardie';
+                heartIndicator.className = 'activity-indicator inactive';
+            } else if (data.heartRate > 100) {
+                heartStatus.textContent = 'Tachycardie';
+                heartIndicator.className = 'activity-indicator active';
+            } else {
+                heartStatus.textContent = 'Normal';
+                heartIndicator.className = 'activity-indicator active';
+            }
+
+            // Mise à jour de l'indicateur d'activité
+            const activityIndicator = document.getElementById('activityIndicator');
+            activityIndicator.className = data.activity === 'Repos' ? 'activity-indicator inactive' : 'activity-indicator active';
+
+            // Mise à jour des barres de progression
+            const stepsProgress = (data.steps / 10000) * 100;
+            document.getElementById('stepsProgress').style.width = `${Math.min(stepsProgress, 100)}%`;
+
+            const caloriesProgress = (data.calories / 2000) * 100;
+            document.getElementById('caloriesProgress').style.width = `${Math.min(caloriesProgress, 100)}%`;
+
+            // Mise à jour des graphiques
+            const now = new Date().toLocaleTimeString();
+            
+            if (heartRateData.length >= maxDataPoints) {
+                heartRateData.shift();
+                activityData.shift();
+                timeLabels.shift();
+            }
+            
+            heartRateData.push(data.heartRate);
+            activityData.push(parseFloat(data.acceleration));
+            timeLabels.push(now);
+            
+            heartRateChart.update();
+            activityChart.update();
+        }
+
+        // Message d'information au chargement
+        console.log('Interface utilisateur chargée.');
+        console.log('Tentative de connexion automatique à l\'ESP32...');
+        console.log('Format des données attendues de l\'ESP32:');
+        console.log('{');
+        console.log('  "heartRate": 75,');
+        console.log('  "steps": 5000,');
+        console.log('  "calories": 1200,');
+        console.log('  "acceleration": 2.5,');
+        console.log('  "activity": "Marche"');
+        console.log('}');
+        
+        // Citations motivantes
+        const motivationalQuotes = [
+            "Le succès n'est pas final, l'échec n'est pas fatal : c'est le courage de continuer qui compte.",
+            "Votre corps peut tout faire. C'est votre esprit que vous devez convaincre.",
+            "La seule mauvaise séance d'entraînement est celle que vous n'avez pas faite.",
+            "Prenez soin de votre corps. C'est le seul endroit où vous devez vivre.",
+            "Le progrès, pas la perfection.",
+            "Chaque pas vous rapproche de votre objectif.",
+            "Votre santé est un investissement, pas une dépense.",
+            "Croyez en vous et vous serez imbattable.",
+            "La discipline est le pont entre vos objectifs et vos accomplissements.",
+            "Commencez là où vous êtes. Utilisez ce que vous avez. Faites ce que vous pouvez."
+        ];
+
+        let currentQuoteIndex = 0;
+
+        // Changer la citation toutes les 10 secondes
+        setInterval(() => {
+            currentQuoteIndex = (currentQuoteIndex + 1) % motivationalQuotes.length;
+            const quoteElement = document.getElementById('motivationQuote');
+            quoteElement.style.transition = 'opacity 0.3s ease';
+            quoteElement.style.opacity = '0';
+            setTimeout(() => {
+                quoteElement.textContent = `"${motivationalQuotes[currentQuoteIndex]}"`;
+                quoteElement.style.opacity = '1';
+            }, 300);
+        }, 10000);
+        
+        // Connexion automatique au chargement de la page
+        window.addEventListener('load', function() {
+            // Créer les particules flottantes
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 20;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                particle.style.width = (5 + Math.random() * 10) + 'px';
+                particle.style.height = particle.style.width;
+                particlesContainer.appendChild(particle);
+            }
+            
+            // Animation d'apparition des cartes
+            const cards = document.querySelectorAll('.card, .motivation-card, .chart-container');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(30px)';
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+            
+            setTimeout(() => {
+                connectToESP32();
+            }, 1000); // Attendre 1 seconde après le chargement
+        });
+    </script>
+</body>
+</html>
